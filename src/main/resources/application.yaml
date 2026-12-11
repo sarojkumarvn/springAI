@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: learn-spring-ai
+  ai:
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          model: gemini-3.5-flash-lite
+          temperature: 0.9
+
+logging:
+  level:
+    org.springframework.ai:
+      chat.client: DEBUG
