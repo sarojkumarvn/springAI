@@ -1,15 +1,28 @@
 spring:
   application:
     name: learn-spring-ai
+  datasource:
+    url: jdbc:postgresql://localhost:5433/vectordb
+    username: postgres
+    password: postgres
   ai:
+    model:
+      chat: google-genai
+      embedding: ollama
     google:
       genai:
         api-key: ${GEMINI_API_KEY}
         chat:
           model: gemini-3.5-flash-lite
           temperature: 0.9
-
-logging:
-  level:
-    org.springframework.ai:
-      chat.client: DEBUG
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        options:
+          model: all-minilm
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 384
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW

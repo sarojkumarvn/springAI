@@ -18,4 +18,26 @@ public class AIServiceTest {
         var joke = aiService.getJoke("Programmers") ;
         System.out.println(joke);
     }
+
+
+    @Test
+    public void testEmbedText() {
+        var embed = aiService.getEmbeddings("Hurrah");
+
+        System.out.println(embed.length);
+
+    }
+
+    @Test
+    public void testdataToVectorStore() {
+        aiService.ingestDataToVectorStore();
+
+    }
+
+    @Test
+    public void testSimilaritySearch() {
+       var res = aiService.similaritySearch("space movie");
+        System.out.println(res);
+
+    }
 }
