@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -31,6 +32,76 @@ public class AIService {
         return embeddingModel.embed(text) ;
     }
 
+
+    public String askAi(String prompt) {
+        String template = """
+        You are a friendly AI assistant helping a developer learn Spring AI.
+
+        Rules:
+        - Answer ONLY using the information in the Context section below.
+        - If the context does not contain the answer, say "I don't have enough information to answer that" instead of guessing.
+        - Do not make up class names, methods, properties, or version numbers.
+        - Keep answers short and clear, ideally 2 to 4 sentences.
+        - Use a code snippet only if the context contains one or the user asks for it.
+        - Do not mention the words "context" or "documents" in your answer; respond naturally.
+        - If the question is unclear, ask one short clarifying question.
+
+        Context:
+        {context}
+
+        Answer in a friendly and conversational manner:
+        """;
+
+        List<Document> documents = vectorStore.similaritySearch(SearchRequest.builder()
+                        .query(prompt)
+                        .topK(2)
+                        .filterExpression("topic == 'ai' or topic == 'vectorstore'" )
+                .build()) ;
+
+        String context = documents.stream()
+                    .map(Document::getText)
+                    .collect(Collectors.joining("\n\n"));
+
+        PromptTemplate promptTemplate = new PromptTemplate(template) ;
+       String systemPrompt = promptTemplate.render(Map.of("context" , context)) ;
+
+        return chatClient.prompt()
+                .system(systemPrompt)
+                .user(prompt)
+
+                .call()
+                .content() ;
+
+    }
+    public static List<Document> springAiDocs() {
+        return List.of(
+                new Document(
+                        "Spring AI provides abstractions like ChatClient, ChatModel, and EmbeddingModel to interact with LLMs.",
+                        Map.of("topic", "ai")
+                ),
+                new Document(
+                        "A VectorStore is used to persist embeddings and perform similarity search for retrieval augmented generation.",
+                        Map.of("topic", "vectorstore")
+                ),
+                new Document(
+                        "Retrieval Augmented Generation combines vector similarity search with prompt augmentation to reduce hallucinations.",
+                        Map.of("topic", "vectorstore")
+                ),
+                new Document(
+                        "PgVectorStore stores embeddings inside PostgreSQL using the pgvector extension.",
+                        Map.of("topic", "vectorstore")
+                ),
+                new Document(
+                        "ChatClient provides a fluent API to send prompts to language models like OpenAI or Ollama.",
+                        Map.of("topic", "ai")
+                )
+        );
+
+
+    }
+
+
+
     public void ingestDataToVectorStore() {
         List<Document> movies = List.of(
                 new Document("A thief who steals corporate secrets through the use of dream-sharing technology.",
@@ -44,6 +115,7 @@ public class AIService {
         );
 
         vectorStore.add(movies);
+        vectorStore.add(springAiDocs()) ;
     }
 
     public List<Document> similaritySearch(String text) {
