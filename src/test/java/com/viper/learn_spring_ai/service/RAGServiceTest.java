@@ -29,7 +29,7 @@ public class RAGServiceTest {
 
     @Test
     public void testaskAiWithAdvisors() {
-        String res = ragService.askAiWithAdvisors("what is my name ? " , "saroj123");
+        String res = ragService.askAiWithAdvisors("What are your opinion on politics" , "saroj123");
         System.out.println(res);
 
     }

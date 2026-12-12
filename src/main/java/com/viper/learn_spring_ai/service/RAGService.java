@@ -1,7 +1,9 @@
 package com.viper.learn_spring_ai.service;
 
+import com.viper.learn_spring_ai.advisors.TokenUsageAdvisor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.SafeGuardAdvisor;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.VectorStoreChatMemoryAdvisor;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -44,6 +46,9 @@ public class RAGService {
                 Answer in a friendly, conversational tone.
                 """)
                 .user(prompt)
+                .advisors(
+                        new SafeGuardAdvisor(List.of("politics" , "gaming"))
+                )
                 // short-term memory: last 10 events of this user's session
                 .advisors(SessionAdvisors.builder(sessionService)
                         .memory(memory -> memory.eventFilter(EventFilter.lastN(10)))
@@ -54,6 +59,9 @@ public class RAGService {
                         .defaultTopK(4)
                         .build())
                 .advisors(a -> a.param(MemoryAdvisor.CONVERSATION_ID, userId))
+                .advisors(
+                        new TokenUsageAdvisor()
+                )
                 .call()
                 .content();
     }

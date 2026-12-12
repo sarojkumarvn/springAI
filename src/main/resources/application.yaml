@@ -26,3 +26,7 @@ spring:
         dimensions: 384
         distance-type: COSINE_DISTANCE
         index-type: HNSW
+    session:
+      repository:
+        jdbc:
+          initialize-schema: always
