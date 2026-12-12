@@ -2,13 +2,15 @@ package com.viper.learn_spring_ai.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.VectorStoreChatMemoryAdvisor;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -19,7 +21,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.DoubleStream;
+
 
 
 @Service
@@ -29,6 +31,7 @@ public class RAGService {
     private final ChatClient chatClient ;
     private final EmbeddingModel embeddingModel ;
     private final VectorStore vectorStore ;
+    private final SessionService sessionService ;
 
     @Value("classpath:docs/test-file.pdf")
     Resource pdfFile ;
@@ -36,11 +39,17 @@ public class RAGService {
     public String askAiWithAdvisors(String prompt, String userId) {
         return chatClient.prompt()
                 .system("""
-                    You are an AI assistant named Cody.
-                    Greet users with your name, and with the user's name if you know it.
-                    Answer in a friendly, conversational tone.
-                    """)
+                You are an AI assistant named Cody.
+                Greet users with your name, and with the user's name if you know it.
+                Answer in a friendly, conversational tone.
+                """)
                 .user(prompt)
+                // short-term memory: last 10 events of this user's session
+                .advisors(SessionAdvisors.builder(sessionService)
+                        .memory(memory -> memory.eventFilter(EventFilter.lastN(10)))
+                        .build())
+                .advisors(SessionAdvisors.session(userId))
+                // long-term memory
                 .advisors(VectorStoreChatMemoryAdvisor.builder(vectorStore)
                         .defaultTopK(4)
                         .build())
@@ -87,9 +96,6 @@ public class RAGService {
         return chatClient.prompt()
                 .system(systemPrompt)
                 .user(prompt)
-                .advisors(
-                        new SimpleLoggerAdvisor()
-                )
                 .call()
                 .content() ;
 

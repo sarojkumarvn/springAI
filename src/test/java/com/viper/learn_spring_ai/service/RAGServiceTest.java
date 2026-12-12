@@ -25,4 +25,12 @@ public class RAGServiceTest {
       ragService.ingestPdfToVectorStore();
 
     }
+
+
+    @Test
+    public void testaskAiWithAdvisors() {
+        String res = ragService.askAiWithAdvisors("what is my name ? " , "saroj123");
+        System.out.println(res);
+
+    }
 }
